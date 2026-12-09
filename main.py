@@ -10,6 +10,10 @@ The formula is built from five locked parts so every scene prompt is
 assembled from the same pieces: a verbatim character lock, a prompt
 template, five scenes from the first rainy street to the lantern's
 glow, a sound lock, and a concrete workflow with settings.
+
+`python3 main.py --scenes` prints the five assembled scene prompts
+(LOCK + scene + SOUND, in template order) so the template can be
+checked against a real prompt before a single frame is rendered.
 """
 
 import os
@@ -65,6 +69,23 @@ WORKFLOW = (
 )
 
 
+def scene_prompts() -> list[str]:
+    """Assemble each scene's full prompt in template order.
+
+    Every scene prompt is the verbatim LOCK, then that scene (place,
+    action, camera, light already inside it), then the SOUND lock.
+    Each assembled prompt must contain the LOCK word-for-word, or
+    the template is broken and the scene is refused.
+    """
+    prompts = []
+    for scene in SCENES:
+        prompt = LOCK + " " + scene + " " + SOUND
+        if LOCK not in prompt or not prompt.strip():
+            raise ValueError("assembled scene prompt lost the character lock")
+        prompts.append(prompt)
+    return prompts
+
+
 def build_entry() -> str:
     """Assemble the formula text from its locked parts."""
     parts = [
@@ -90,7 +111,17 @@ def validate_entry(text: str) -> str:
     return text
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    if argv is None:
+        argv = sys.argv[1:]
+    if argv == ["--scenes"]:
+        for prompt in scene_prompts():
+            print(prompt)
+            print()
+        return 0
+    if argv:
+        print("usage: main.py [--scenes]", file=sys.stderr)
+        return 2
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, "entry.txt")
